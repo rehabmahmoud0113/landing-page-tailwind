@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Posts Grid — Tailwind + daisyUI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      daisyui: { themes: ["light", "dark"] },
+      plugins: [window.tailwindDaisyui]
+    }
+  </script>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@2.51.6/dist/full.css" rel="stylesheet">
+  <style>
+    /* زيادة المسافة بين العناصر */
+    #grid article:not(:last-child) {
+      margin-bottom: 1.75rem; /* مسافة إضافية تحت كل كارت */
+    }
+    /* تحديد ارتفاع متقارب للنص */
+    .card-body { min-height: 140px; }
+  </style>
+</head>
+<body class="bg-base-200 text-base-content font-sans">
+  <div class="container mx-auto p-4">
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
+      <div>
+        <h1 class="text-2xl font-semibold">Posts</h1>
+        <p class="text-sm opacity-70">شبكة منشورات بسيطة — تصميم باستخدام Tailwind + daisyUI</p>
+      </div>
+
+      <div class="flex gap-2 items-center">
+        <input id="search" type="search" placeholder="ابحث بالعنوان أو النص..." class="input input-bordered input-sm w-52" />
+        <select id="sort" class="select select-bordered select-sm">
+          <option value="new">الأحدث</option>
+          <option value="views">الأكثر مشاهدة</option>
+          <option value="likes">الأكثر إعجابًا</option>
+        </select>
+        <button id="clear" class="btn btn-outline btn-sm">مسح</button>
+      </div>
+    </header>
+
+    <!-- Tags filter -->
+    <div id="tags" class="mb-4 flex flex-wrap gap-2"></div>
+
+    <!-- Grid -->
+    <main>
+      <!-- ✅ زودنا gap-y لأكبر فراغ رأسي -->
+      <div id="grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-10 gap-x-8"></div>
+
+      <!-- Pagination -->
+      <div id="pagination" class="mt-10 flex justify-center"></div>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <input type="checkbox" id="modal-toggle" class="modal-toggle" />
+  <label for="modal-toggle" class="modal cursor-pointer">
+    <label class="modal-box relative" for="" id="modalBox">
+      <h3 id="modalTitle" class="text-lg font-bold"></h3>
+      <p id="modalBody" class="py-4"></p>
+      <div id="modalMeta" class="text-sm opacity-70"></div>
+    </label>
+  </label>
+
+  <script>
+    const posts = [
+    {
+      "id": 1,
+      "title": "His mother had always taught him",
+      "body": "His mother had always taught him not to ever think of himself as better than others. He'd tried to live by this motto. He never looked down on those who were less fortunate or who had less money than him. But the stupidity of the group of people he was talking to made him change his mind.",
+      "tags": ["history", "american", "crime"],
+      "reactions": {
+        "likes": 192,
+        "dislikes": 25
+      },
+      "views": 305,
+      "userId": 121
+    },
+    {
+      "id": 2,
+      "title": "He was an expert but not in a discipline",
+      "body": "He was an expert but not in a discipline that anyone could fully appreciate. He knew how to hold the cone just right so that the soft server ice-cream fell into it at the precise angle to form a perfect cone each and every time. It had taken years to perfect and he could now do it without even putting any thought behind it.",
+      "tags": ["french", "fiction", "english"],
+      "reactions": {
+        "likes": 859,
+        "dislikes": 32
+      },
+      "views": 4884,
+      "userId": 91
+    },
+    {
+      "id": 3,
+      "title": "Dave watched as the forest burned up on the hill.",
+      "body": "Dave watched as the forest burned up on the hill, only a few miles from her house. The car had been hastily packed and Marta was inside trying to round up the last of the pets. Dave went through his mental list of the most important papers and documents that they couldn't leave behind. He scolded himself for not having prepared these better in advance and hoped that he had remembered everything that was needed. He continued to wait for Marta to appear with the pets, but she still was nowhere to be seen.",
+      "tags": ["magical", "history", "french"],
+      "reactions": {
+        "likes": 1448,
+        "dislikes": 39
+      },
+      "views": 4152,
+      "userId": 16
+    },
+    {
+      "id": 4,
+      "title": "All he wanted was a candy bar.",
+      "body": "All he wanted was a candy bar. It didn't seem like a difficult request to comprehend, but the clerk remained frozen and didn't seem to want to honor the request. It might have had something to do with the gun pointed at his face.",
+      "tags": ["mystery", "english", "american"],
+      "reactions": {
+        "likes": 359,
+        "dislikes": 18
+      },
+      "views": 4548,
+      "userId": 47
+    },
+    {
+      "id": 5,
+      "title": "Hopes and dreams were dashed that day.",
+      "body": "Hopes and dreams were dashed that day. It should have been expected, but it still came as a shock. The warning signs had been ignored in favor of the possibility, however remote, that it could actually happen. That possibility had grown from hope to an undeniable belief it must be destiny. That was until it wasn't and the hopes and dreams came crashing down.",
+      "tags": ["crime", "mystery", "love"],
+      "reactions": {
+        "likes": 119,
+        "dislikes": 30
+      },
+      "views": 626,
+      "userId": 131
+    },
+    {
+      "id": 6,
+      "title": "Dave wasn't exactly sure how he had ended up",
+      "body": "Dave wasn't exactly sure how he had ended up in this predicament. He ran through all the events that had lead to this current situation and it still didn't make sense. He wanted to spend some time to try and make sense of it all, but he had higher priorities at the moment. The first was how to get out of his current situation of being naked in a tree with snow falling all around and no way for him to get down.",
+      "tags": ["english", "classic", "american"],
+      "reactions": {
+        "likes": 15,
+        "dislikes": 8
+      },
+      "views": 38,
+      "userId": 98
+    },
+    {
+      "id": 7,
+      "title": "This is important to remember.",
+      "body": "This is important to remember. Love isn't like pie. You don't need to divide it among all your friends and loved ones. No matter how much love you give, you can always give more. It doesn't run out, so don't try to hold back giving it as if it may one day run out. Give it freely and as much as you want.",
+      "tags": ["magical", "crime"],
+      "reactions": {
+        "likes": 127,
+        "dislikes": 26
+      },
+      "views": 168,
+      "userId": 70
+    },
+    {
+      "id": 8,
+      "title": "One can cook on and with an open fire.",
+      "body": "One can cook on and with an open fire. These are some of the ways to cook with fire outside. Cooking meat using a spit is a great way to evenly cook meat. In order to keep meat from burning, it's best to slowly rotate it.",
+      "tags": ["american", "english"],
+      "reactions": {
+        "likes": 1271,
+        "dislikes": 36
+      },
+      "views": 2116,
+      "userId": 67
+    },
+    {
+      "id": 9,
+      "title": "There are different types of secrets.",
+      "body": "There are different types of secrets. She had held onto plenty of them during her life, but this one was different. She found herself holding onto the worst type. It was the type of secret that could gnaw away at your insides if you didn't tell someone about it, but it could end up getting you killed if you did.",
+      "tags": ["american", "history", "magical"],
+      "reactions": {
+        "likes": 703,
+        "dislikes": 18
+      },
+      "views": 2235,
+      "userId": 82
+    },
+    {
+      "id": 10,
+      "title": "They rushed out the door.",
+      "body": "They rushed out the door, grabbing anything and everything they could think of they might need. There was no time to double-check to make sure they weren't leaving something important behind. Everything was thrown into the car and they sped off. Thirty minutes later they were safe and that was when it dawned on them that they had forgotten the most important thing of all.",
+      "tags": ["fiction", "magical", "history"],
+      "reactions": {
+        "likes": 455,
+        "dislikes": 3
+      },
+      "views": 4504,
+      "userId": 144
+    }
+  ];
+
+    let state = {
+      filtered: [...posts],
+      page: 1,
+      perPage: 6,
+      activeTag: null,
+      query: '',
+      sort: 'new'
+    };
+
+    function uniqueTags(data) {
+      const s = new Set();
+      data.forEach(p => p.tags.forEach(t => s.add(t)));
+      return Array.from(s);
+    }
+
+    function renderTags() {
+      const container = document.getElementById('tags');
+      container.innerHTML = '';
+      const tags = uniqueTags(posts);
+      const allBtn = document.createElement('button');
+      allBtn.className = 'btn btn-ghost btn-sm';
+      allBtn.textContent = 'الكل';
+      allBtn.onclick = () => { state.activeTag = null; state.page = 1; applyFilters(); };
+      container.appendChild(allBtn);
+
+      tags.forEach(tag => {
+        const b = document.createElement('button');
+        b.className = 'btn btn-outline btn-sm';
+        b.textContent = tag;
+        b.onclick = () => { state.activeTag = tag; state.page = 1; applyFilters(); };
+        container.appendChild(b);
+      });
+    }
+
+    function applyFilters() {
+      let out = [...posts];
+      if (state.activeTag) out = out.filter(p => p.tags.includes(state.activeTag));
+      if (state.query) {
+        const q = state.query.toLowerCase();
+        out = out.filter(p => (p.title + ' ' + p.body).toLowerCase().includes(q));
+      }
+      if (state.sort === 'views') out.sort((a,b) => b.views - a.views);
+      else if (state.sort === 'likes') out.sort((a,b) => b.reactions.likes - a.reactions.likes);
+      else out.sort((a,b) => b.id - a.id);
+
+      state.filtered = out;
+      renderPosts();
+      renderPagination();
+    }
+
+    function renderPosts() {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      const start = (state.page - 1) * state.perPage;
+      const slice = state.filtered.slice(start, start + state.perPage);
+
+      if (!slice.length) {
+        grid.innerHTML = '<div class="col-span-full text-center p-6">لا توجد منشورات</div>';
+        return;
+      }
+
+      slice.forEach(p => {
+        const card = document.createElement('article');
+        card.className =
+          'card bg-base-100 border border-base-300 rounded-2xl shadow-md hover:shadow-xl hover:border-primary transition p-6 relative';
+        card.innerHTML = `
+          <div class="card-body">
+            <h3 class="card-title text-lg font-bold mb-2">${p.title}</h3>
+            <p class="text-sm opacity-70 line-clamp-3 mb-3">${p.body}</p>
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex gap-2 flex-wrap">
+                ${p.tags.map(t => `<span class="badge badge-outline badge-sm">${t}</span>`).join(' ')}
+              </div>
+              <div class="text-xs opacity-60">👁 ${p.views} • ❤️ ${p.reactions.likes}</div>
+            </div>
+            <div class="card-actions justify-end">
+              <button class="btn btn-sm btn-primary" onclick="openModal(${p.id})">عرض</button>
+            </div>
+          </div>
+          <!-- خط فاصل أسفل البطاقة -->
+          <div class="absolute bottom-0 left-0 w-full border-t border-base-300"></div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderPagination() {
+      const el = document.getElementById('pagination');
+      el.innerHTML = '';
+      const total = Math.ceil(state.filtered.length / state.perPage) || 1;
+      for (let i = 1; i <= total; i++) {
+        const b = document.createElement('button');
+        b.className = `btn btn-ghost btn-sm ${i === state.page ? 'btn-active' : ''}`;
+        b.textContent = i;
+        b.onclick = () => { state.page = i; renderPosts(); renderPagination(); };
+        el.appendChild(b);
+      }
+    }
+
+    function openModal(id) {
+      const p = posts.find(x => x.id === id);
+      if (!p) return;
+      modalTitle.textContent = p.title;
+      modalBody.textContent = p.body;
+      modalMeta.textContent = `Views: ${p.views} · Likes: ${p.reactions.likes} · Tags: ${p.tags.join(', ')}`;
+      document.getElementById('modal-toggle').checked = true;
+    }
+
+    search.addEventListener('input', e => { state.query = e.target.value; state.page = 1; applyFilters(); });
+    sort.addEventListener('change', e => { state.sort = e.target.value; applyFilters(); });
+    clear.addEventListener('click', () => {
+      state.activeTag = null; state.query = ''; state.sort = 'new'; state.page = 1;
+      search.value = ''; sort.value = 'new'; applyFilters();
+    });
+
+    renderTags();
+    applyFilters();
+  </script>
+</body>
+</html>
